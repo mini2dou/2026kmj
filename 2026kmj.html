@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>취향표</title>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+    body {
+      margin: 0;
+      background: #eee;
+      font-family: system-ui,sans-serif;
+      color: #222
+    }
+    main {
+      max-width: 480px;
+      margin: auto;
+      padding: 12px
+    }
+    #sheet {
+      background: white;
+      aspect-ratio: 3/4;
+      padding: 4%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      container-type: inline-size
+    }
+    h1 {
+      text-align: center;
+      margin: 0;
+      font-size: 7cqw
+    }
+    .profile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px
+    }
+    .photo,.bubble,#nick {
+      cursor: pointer;
+      border: 1px solid #ccc;
+      background: #f5f5f5;
+      color: #777;
+      position: relative;
+      overflow: hidden
+    }
+    .photo {
+      width: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      font-size: 7cqw;
+      padding: 0
+    }
+    .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0
+    }
+    .profile .photo {
+      width: 14%;
+      border-radius: 50%
+    }
+    #nick {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 4cqw
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 2cqw 3cqw
+    }
+    .label {
+      text-align: center;
+      font-size: 3.7cqw;
+      font-weight: 600;
+      margin-bottom: 1cqw
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: #ffffffb3;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 8%;
+      font-size: 3.5cqw;
+      color: #222;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap
+    }
+    .bubble {
+      width: 100%;
+      height: 17cqw;
+      border-radius: 12px;
+      padding: 2cqw 4cqw;
+      font-size: 3.4cqw;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      text-align: center;
+      display: grid;
+      place-items: center
+    }
+    .bubblewrap {
+      position: relative
+    }
+    .bubblewrap:after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 20px;
+      width: 12px;
+      height: 12px;
+      background: #f5f5f5;
+      border-bottom: 1px solid #ccc;
+      border-right: 1px solid #ccc;
+      transform: rotate(45deg);
+      pointer-events: none
+    }
+    .controls {
+      text-align: center;
+      padding: 16px 0
+    }
+    button {
+      font: inherit;
+      cursor: pointer
+    }
+    .action {
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #222;
+      color: white;
+      margin: 4px
+    }
+    button:disabled {
+      opacity: .4;
+      cursor: default
+    }
+    dialog {
+      width: min(92vw,400px);
+      border: 0;
+      border-radius: 14px;
+      padding: 20px
+    }
+    dialog::backdrop {
+      background: #0008
+    }
+    #crop {
+      width: 100%;
+      aspect-ratio: 1;
+      background: #eee;
+      touch-action: none;
+      display: block
+    }
+    input[type=range] {
+      width: 100%
+    }
+    textarea,input[type=text] {
+      width: 100%;
+      font: inherit;
+      padding: 10px;
+      border: 1px solid #aaa;
+      border-radius: 6px
+    }
+    #status {
+      font-size: 14px
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px
+    }
+    [hidden] {
+      display: none!important
+    }
+  </style>
+
+</head>
+<body>
+  <main>
+   <section id="sheet">
+    <h1>
+     취향표 TITLE
+    </h1>
+    <div class="profile">
+     <button aria-label="프사 추가" class="photo" id="avatar">
+      +
+     </button>
+     <button id="nick">
+      + 닉네임 입력
+     </button>
+    </div>
+    <div class="grid" id="grid">
+    </div>
+    <div>
+     <div class="label">
+      버블
+     </div>
+     <div class="bubblewrap">
+      <button class="bubble" id="bubble">
+       +
+      </button>
+     </div>
+    </div>
+   </section>
+   <div class="controls">
+    <p id="status">
+    </p>
+    <button class="action" disabled="" id="save">
+     PNG 저장하기
+    </button>
+    <button class="action" id="reset">
+     전체 초기화
+    </button>
+    <p id="message" role="status">
+    </p>
+   </div>
+  </main>
+  <dialog id="editor">
+   <div class="row">
+    <h2 id="heading">
+    </h2>
+    <button id="close">
+     닫기
+    </button>
+   </div>
+   <div id="imagePanel">
+    <canvas height="640" id="crop" width="640">
+    </canvas>
+    <input aria-label="확대" id="zoom" max="4" min="1" step=".01" type="range" value="1"/>
+    <button id="choose">
+     사진 선택 / 변경
+    </button>
+    <input accept="image/*" hidden="" id="file" type="file"/>
+    <p style="font-size:12px">
+     드래그로 이동 · 두 손가락 또는 슬라이더로 확대
+    </p>
+   </div>
+   <div hidden="" id="stagePanel">
+    <label>
+     <input id="cover" type="checkbox"/>
+     텍스트 표시
+    </label>
+   </div>
+   <div hidden="" id="textPanel">
+    <textarea id="text" rows="3"></textarea>
+    <small id="count">
+    </small>
+   </div>
+   <div class="row">
+    <button id="remove">
+     삭제
+    </button>
+    <button class="action" id="apply">
+     적용하기
+    </button>
+   </div>
+  </dialog>
+  <script>
+    const $=id=>document.getElementById(id), names=['셀카','남찍사','착장','헤어','챌린지','조합','모에화','신체부위','무대'], state= {
+    }, keys=['avatar','nick',...names,'bubble'];
+    let active, source=null, scale=1,x=0,y=0, pointers=new Map(), pinch=null, token=0;
+    const cv=$('crop'),ctx=cv.getContext('2d');
+    for(const n of names) {
+      let d=document.createElement('div');
+      d.innerHTML='<div class="label"></div><button class="photo">+</button>';
+      d.firstChild.textContent=n;
+      d.lastChild.id=n;
+      d.lastChild.setAttribute('aria-label',n+' 추가');
+      $('grid').append(d)
+    }
+    function render() {
+      for(const k of keys) {
+        const el=$(k),v=state[k];
+        el.replaceChildren();
+        if(k==='nick'||k==='bubble') {
+          el.textContent=v|| (k==='nick'?'+ 닉네임 입력':'+');
+          continue
+        }
+        if(!v) {
+          el.textContent='+';
+          continue
+        }
+        const im=new Image();
+        im.src=v.image;
+        el.append(im);
+        if(k==='무대'&&v.cover&&v.text) {
+          const o=document.createElement('span');
+          o.className='overlay';
+          o.textContent=v.text;
+          el.append(o)
+        }
+      }
+      const n=keys.filter(k=>state[k]).length;
+      $('status').textContent=`완성 항목 ${n}/12`;
+      $('save').disabled=n!==12
+    }
+    function draw() {
+      ctx.clearRect(0,0,640,640);
+      if(!source)return;
+      const s=Math.max(640/source.width,640/source.height)*scale,w=source.width*s,h=source.height*s;
+      x=Math.max((640-w)/2,Math.min((w-640)/2,x));
+      y=Math.max((640-h)/2,Math.min((h-640)/2,y));
+      ctx.drawImage(source,(640-w)/2+x,(640-h)/2+y,w,h)
+    }
+    async function load(url) {
+      const t=++token,im=new Image();
+      im.src=url;
+      await im.decode();
+      if(t!==token)return;
+      const c=document.createElement('canvas'),r=Math.min(1,1600/Math.max(im.width,im.height));
+      c.width=Math.max(1,Math.round(im.width*r));
+      c.height=Math.max(1,Math.round(im.height*r));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      source=c;
+      scale=1;
+      x=y=0;
+      $('zoom').value=1;
+      draw()
+    }
+    function open(k) {
+      active=k;
+      token++;
+      source=null;
+      scale=1;
+      x=y=0;
+      draw();
+      const isText=k==='nick'||k==='bubble',v=state[k];
+      $('heading').textContent=(k==='avatar'?'프사':k==='nick'?'닉네임':k)+' 편집';
+      $('imagePanel').hidden=isText;
+      $('stagePanel').hidden=k!=='무대';
+      $('cover').checked=!!v?.cover;
+      $('textPanel').hidden=!(isText||k==='무대'&&v?.cover);
+      $('text').maxLength=k==='nick'?24:k==='bubble'?150:60;
+      $('text').value=isText?(v||''):(v?.text||'');
+      $('text').rows=k==='nick'?1:3;
+      $('zoom').value=1;
+      cv.style.borderRadius=k==='avatar'?'50%':'0';
+      $('file').value='';
+      $('editor').showModal();
+      updateCount();
+      if(!isText&&v)load(v.image).catch(()=>alert('사진을 읽을 수 없습니다.'));
+      else if(!isText)$('file').click()
+    }
+    keys.forEach(k=>$(k).onclick=()=>open(k));
+    $('close').onclick=()=>$('editor').close();
+    $('editor').onclose=()=> {
+      token++;
+      source=null;
+      pointers.clear();
+      pinch=null
+    };
+    $('choose').onclick=()=>$('file').click();
+    $('file').onchange=async e=> {
+      const f=e.target.files[0];
+      if(!f)return;
+      const u=URL.createObjectURL(f);
+      try {
+        await load(u)
+      }catch {
+        alert('사진을 열 수 없습니다. JPG 또는 PNG를 사용해 주세요.')
+      }finally {
+        URL.revokeObjectURL(u)
+      }
+    };
+    $('zoom').oninput=e=> {
+      scale=+e.target.value;
+      draw()
+    };
+    $('cover').onchange=()=> {
+      $('textPanel').hidden=!$('cover').checked
+    };
+    function updateCount() {
+      $('count').textContent=$('text').value.length+'/'+$('text').maxLength
+    }
+    $('text').oninput=updateCount;
+    function dist() {
+      const a=[...pointers.values()];
+      return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)
+    }
+    cv.onpointerdown=e=> {
+      cv.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, {
+        x:e.clientX,y:e.clientY
+      });
+      if(pointers.size===2)pinch= {
+        d:dist(),s:scale
+      }
+    };
+    cv.onpointermove=e=> {
+      if(!pointers.has(e.pointerId))return;
+      const p=pointers.get(e.pointerId);
+      pointers.set(e.pointerId, {
+        x:e.clientX,y:e.clientY
+      });
+      if(pointers.size===2&&pinch) {
+        scale=Math.min(4,Math.max(1,pinch.s*dist()/Math.max(1,pinch.d)));
+        $('zoom').value=scale
+      }else if(pointers.size===1) {
+        const r=640/cv.clientWidth;
+        x+=(e.clientX-p.x)*r;
+        y+=(e.clientY-p.y)*r
+      }
+      draw()
+    };
+    cv.onpointerup=cv.onpointercancel=e=> {
+      pointers.delete(e.pointerId);
+      pinch=null
+    };
+    $('remove').onclick=()=> {
+      delete state[active];
+      $('editor').close();
+      render()
+    };
+    $('apply').onclick=()=> {
+      const t=$('text').value.trim();
+      if(active==='nick'||active==='bubble') {
+        if(!t)return alert('텍스트를 입력해 주세요.');
+        if(active==='bubble'&&!fits(t,1040,140,40))return alert('말풍선에 들어갈 수 있도록 글이나 줄바꿈을 줄여 주세요.');
+        state[active]=t
+      }else {
+        if(!source)return alert('사진을 선택해 주세요.');
+        if(active==='무대'&&$('cover').checked&&!t)return alert('텍스트를 입력하거나 표시를 꺼 주세요.');
+        state[active]= {
+          image:cv.toDataURL('image/jpeg',.9),cover:active==='무대'&&$('cover').checked,text:t
+        }
+      }
+      $('editor').close();
+      render()
+    };
+    $('reset').onclick=()=> {
+      if(confirm('모든 입력을 초기화할까요?')) {
+        keys.forEach(k=>delete state[k]);
+        render()
+      }
+    };
+    // Export uses native canvas; no external libraries or network requests.
+    const out=document.createElement('canvas');
+    out.width=1200;
+    out.height=1600;
+    const g=out.getContext('2d');
+    function lines(t,w,size) {
+      g.font=`${size}px system-ui,sans-serif`;
+      let a=[];
+      for(const para of t.split('\n')) {
+        let line='';
+        for(const ch of para) {
+          if(line&&g.measureText(line+ch).width>w) {
+            a.push(line);
+            line=''
+          }
+          line+=ch
+        }
+        a.push(line)
+      }
+      return a
+    }
+    function fits(t,w,h,s) {
+      return lines(t,w,s).length*s*1.25<=h
+    }
+    function text(t,x,y,w,h,s,bold=false) {
+      let a=lines(t,w,s);
+      while(a.length*s*1.25>h&&s>12) {
+        s--;
+        a=lines(t,w,s)
+      }
+      g.font=`${bold?'600 ':''}${s}px system-ui,sans-serif`;
+      g.fillStyle='#222';
+      g.textAlign='center';
+      g.textBaseline='middle';
+      a.forEach((l,i)=>g.fillText(l,x,y+(i-(a.length-1)/2)*s*1.25,w))
+    }
+    async function photo(v,x,y,s,round=false) {
+      const im=new Image();
+      im.src=v.image;
+      await im.decode();
+      g.save();
+      if(round) {
+        g.beginPath();
+        g.arc(x+s/2,y+s/2,s/2,0,Math.PI*2);
+        g.clip()
+      }
+      g.drawImage(im,x,y,s,s);
+      g.restore();
+      if(v.cover&&v.text) {
+        g.fillStyle='#ffffffb3';
+        g.fillRect(x,y,s,s);
+        text(v.text,x+s/2,y+s/2,s*.84,s*.84,40)
+      }
+    }
+    $('save').onclick=async()=> {
+      if(keys.some(k=>!state[k]))return;
+      $('save').disabled=true;
+      try {
+        g.fillStyle='#fff';
+        g.fillRect(0,0,1200,1600);
+        text('취향표 TITLE',600,85,1080,90,76,true);
+        await photo(state.avatar,390,145,145,true);
+        text(state.nick,700,217,320,100,42);
+        const s=340;
+        for(let i=0;
+        i<9;
+        i++) {
+          const x=76+(i%3)*370,y=340+Math.floor(i/3)*350;
+          /* labels and squares fit within 350px rows */text(names[i],x+(s-32)/2,y-23,s,42,39,true);
+          await photo(state[names[i]],x,y,s-32)
+        }
+        text('버블',600,1380,1080,45,39,true);
+        g.fillStyle='#f5f5f5';
+        g.strokeStyle='#ccc';
+        g.lineWidth=2;
+        g.beginPath();
+        g.roundRect(60,1425,1080,140,24);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.moveTo(100,1564);
+        g.lineTo(120,1580);
+        g.lineTo(140,1564);
+        g.fill();
+        text(state.bubble,600,1495,1000,125,40);
+        const blob=await new Promise(r=>out.toBlob(r,'image/png'));
+        if(!blob)throw Error();
+        const u=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=u;
+        a.download='취향표.png';
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(u),30000);
+        $('message').textContent='PNG 저장 요청 완료'
+      }catch {
+        $('message').textContent='저장에 실패했습니다. 다시 시도해 주세요.'
+      }finally {
+        render()
+      }
+    };
+    render();
+  </script>
+</body>
+</html>
