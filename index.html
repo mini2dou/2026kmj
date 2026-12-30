@@ -9,7 +9,27 @@
   <meta content="website" property="og:type"/>
   <meta content="2026 연말 김민재 취향표" property="og:title"/>
   <style>
-   
+   @font-face {
+    font-family: 'GmarketSans';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansLight.woff') format('woff');
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GmarketSans';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff');
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GmarketSans';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff');
+    font-weight: 700;
+    font-display: swap;
+}
+
     :root {
       color-scheme: light;
       --bg: #d4f5fb;
@@ -82,12 +102,14 @@
       opacity: .45;
       cursor: default;
     }
-    dialog {
-      width: min(86vw,420px);
-      border: 0;
-      border-radius: 16px;
-      padding: 18px;
-    }
+dialog {
+    width: min(76vw, 320px);
+    border: 0;
+    border-radius: 16px;
+    padding: 14px;
+    box-sizing: border-box;
+    position: fixed;
+}
     dialog::backdrop {
       background: #0008;
     }
@@ -117,24 +139,105 @@
       display: none !important;
     }
   
+#cancel {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: #555;
+    font-size: 22px;
+    font-weight: 300;
+    line-height: 24px;
+    cursor: pointer;
+}
+
+#heading {
+    margin: 0 30px 12px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: -0.05em;
+}
+
+body,
+button,
+input,
+textarea,
+select,
+dialog {
+    font-family: 'GmarketSans', sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.05em;
+}
+
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.action-buttons button {
+    flex: 1;
+    width: auto;
+    margin: 0;
+}
+
+#reset {
+    flex: 2;
+}
+
+#save {
+    flex: 3;
+}
+
+.text-wrap {
+    position: relative;
+}
+
+#text {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+#char-count {
+    display: block;
+    position: static;
+    text-align: right;
+    margin-top: -2px;
+    margin-right: 2px;
+    font-size: 10px;
+    font-weight: 300;
+    color: #999;
+}
+
+#char-count[hidden] {
+    display: none;
+}
   </style>
  </head>
  <body>
   <main>
    <canvas aria-label="취향표 미리보기" height="3618" id="cv" width="2349">
    </canvas>
-   <div class="f">
-    <button class="w" disabled="" id="save">
-     이미지로 저장
-    </button>
-    <button class="w" id="reset">
-     전체 초기화
-    </button>
-   </div>
+<div class="action-buttons">
+    <button id="reset">전체 초기화</button>
+    <button id="save">이미지로 저장</button>
+</div>
    <p id="msg" role="status">
    </p>
    <input accept="image/*" hidden="" id="file" type="file"/>
    <dialog id="editor">
+    <button id="cancel" aria-label="닫기">×</button>
+    <h3 id="heading">
+    </h3>
     <h3 id="heading">
     </h3>
     <section id="photo">
@@ -151,7 +254,10 @@
       무대 텍스트 표시
      </label>
     </section>
+<div class="text-wrap">
     <textarea hidden="" id="text"></textarea>
+    <span id="char-count" hidden>0/150</span>
+</div>
     <p id="error" role="status">
     </p>
     <button id="apply">
@@ -159,9 +265,6 @@
     </button>
     <button id="remove">
      삭제
-    </button>
-    <button id="cancel">
-     취소
     </button>
    </dialog>
   </main>
@@ -215,9 +318,9 @@
         g.fillStyle = '#222';
         g.textAlign = 'center';
         g.font = '15px sans-serif';
-        g.fillText(S.nick || '+ 닉네임', 401, 261, 100);
+        g.fillText(S.nick || '+ 닉네임 입력', 401, 261, 100);
         g.font = '15px sans-serif';
-        const lines = wrap(g, S.msg || '+ 버블 입력', 478);
+        const lines = wrap(g, S.msg || '+ 버블 내용 입력', 478);
         const w = Math.max(95, ...lines.map(v => g.measureText(v).width + 34)), h = Math.max(38, 14 + 18 * lines.length);
         const x = (783 - (70 + w)) / 2 + 70;
         circle(face, x - 42, 1090, 28);
@@ -248,8 +351,13 @@
         if (n >= 0)
             open(n);
     } };
-    function open(key) { slot = key; const textOnly = key === 'nick' || key === 'msg'; $('heading').textContent = key === 'me' ? '프사' : key === 'nick' ? '닉네임' : key === 'msg' ? '버블' : names[key]; $('photo').hidden = textOnly; $('stage').hidden = key !== 8; $('text').hidden = !textOnly && key !== 8; $('text').maxLength = key === 'nick' ? 24 : key === 'msg' ? 150 : 60; $('text').value = textOnly ? S[key] : key === 8 ? S.stage : ''; $('overlay').checked = S.overlay; $('error').textContent = ''; source = S.pics[key] || null; z = 1; dx = dy = 0; $('zoom').value = 1; crop.height = key === 'me' ? 360 : Math.round(360 * 183 / 154); preview(); $('editor').showModal(); }
-    function preview() { cg.clearRect(0, 0, crop.width, crop.height); if (!source)
+    function open(key) { slot = key; const textOnly = key === 'nick' || key === 'msg'; $('heading').textContent = key === 'me' ? '프로필 사진 선택' : key === 'nick' ? '닉네임' : key === 'msg' ? '버블' : names[key]; $('photo').hidden = textOnly; $('stage').hidden = key !== 8; $('text').hidden = !textOnly && key !== 8; $('text').maxLength = key === 'nick' ? 24 : key === 'msg' ? 150 : 60; $('text').value = textOnly ? S[key] : key === 8 ? S.stage : ''; $('char-count').hidden = key !== 'msg';
+$('text').classList.toggle('bubble-input', key === 'msg');
+$('char-count').textContent = `${$('text').value.length}/150`; $('overlay').checked = S.overlay; $('error').textContent = ''; source = S.pics[key] || null; z = 1; dx = dy = 0; $('zoom').value = 1; crop.height = key === 'me' ? 360 : Math.round(360 * 183 / 154); preview(); $('editor').showModal(); }
+    $('text').addEventListener('input', () => {
+    $('char-count').textContent = `${$('text').value.length}/150`;
+});
+function preview() { cg.clearRect(0, 0, crop.width, crop.height); if (!source)
         return; const k = Math.max(crop.width / source.width, crop.height / source.height) * z, w = source.width * k, h = source.height * k; dx = Math.max(-(w - crop.width) / 2, Math.min((w - crop.width) / 2, dx)); dy = Math.max(-(h - crop.height) / 2, Math.min((h - crop.height) / 2, dy)); cg.drawImage(source, (crop.width - w) / 2 + dx, (crop.height - h) / 2 + dy, w, h); }
     $('choose').onclick = () => $('file').click();
     $('file').onchange = async () => { const f = $('file').files[0]; if (!f)
