@@ -420,7 +420,7 @@ dialog {
 $('text').classList.toggle('bubble-input', key === 'msg');
 $('char-count').textContent = `${$('text').value.length}/150`; $('overlay').checked = S.overlay; if (key === 'stage') {
     $('text').hidden = !$('overlay').checked;
-} $('error').textContent = ''; source = S.pics[key] || null; z = 1; dx = dy = 0; $('zoom').value = 1; crop.height = key === 'me' ? 360 : Math.round(360 * 183 / 154); preview(); $('editor').showModal(); }
+} $('error').textContent = ''; source = S.pics[key] || null; z = 1; dx = dy = 0; $('zoom').value = 1; crop.height = key === 'me' ? 360 : Math.round(360 * 200.3 / 154); preview(); $('editor').showModal(); }
     $('text').addEventListener('input', () => {
     $('char-count').textContent = `${$('text').value.length}/150`;
 }); $('overlay').addEventListener('change', () => {
